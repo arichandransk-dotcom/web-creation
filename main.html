@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Main Page</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#0f1724; color:#fff; padding:20px; text-align:center; }
+    .card { background:#0b1220; padding:20px; border-radius:12px; margin-bottom:20px; max-width:500px; margin:auto; }
+    video { border:2px solid #06b6d4; border-radius:12px; margin-top:10px; }
+    button { padding:10px 20px; margin:10px; border:none; border-radius:8px; background:#06b6d4; color:#fff; font-size:16px; cursor:pointer; }
+    button:hover { background:#0489a3; }
+  </style>
+</head>
+<body>
+  <h2>Welcome to Main Page</h2>
+  <div class="card" id="userInfo"></div>
+
+  <h3>Recording Section</h3>
+  <video id="camera" width="480" height="360" autoplay playsinline></video><br>
+  <button onclick="startRecording()">Start Recording</button>
+  <button onclick="stopRecording()">Stop Recording</button>
+  <a id="downloadLink" style="display:none;">Download Recording</a>
+
+  <div style="margin-top:20px;">
+    <button onclick="window.location.href='database.html'">Open Database</button>
+  </div>
+
+  <script>
+    // show current user data
+    const userData = JSON.parse(localStorage.getItem("currentUser"));
+    if(userData){
+      document.getElementById("userInfo").innerHTML = `
+        <h3>Registered Details</h3>
+        <p><b>Name:</b> ${userData.name}</p>
+        <p><b>Gender:</b> ${userData.gender}</p>
+        <p><b>Aadhar:</b> ${userData.aadhar}</p>
+        <p><b>Age:</b> ${userData.age}</p>
+        <p><b>Phone:</b> ${userData.phone}</p>
+        <p><b>Email:</b> ${userData.email}</p>
+        <p><b>District:</b> ${userData.district}</p>
+        <p><b>Pincode:</b> ${userData.pincode}</p>
+        <p><b>State:</b> ${userData.state}</p>
+      `;
+    }
+
+    // recording logic
+    let mediaRecorder, recordedChunks = [];
+
+    async function startRecording(){
+      const stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+      document.getElementById("camera").srcObject = stream;
+
+      mediaRecorder = new MediaRecorder(stream);
+      recordedChunks = [];
+
+      mediaRecorder.ondataavailable = e => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type:"video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.getElementById("downloadLink");
+        a.href = url;
+        a.download = userData.name + "_recording.webm";
+        a.style.display = "inline-block";
+        a.textContent = "Download Recording";
+      };
+
+      mediaRecorder.start();
+      alert("Recording started!");
+    }
+
+    function stopRecording(){
+      if(mediaRecorder && mediaRecorder.state !== "inactive"){
+        mediaRecorder.stop();
+        alert("Recording stopped!");
+      }
+    }
+  </script>
+</body>
+</html>
